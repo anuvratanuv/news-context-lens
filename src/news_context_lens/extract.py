@@ -18,18 +18,20 @@ def extract_article(url: str) -> Article:
     downloaded = trafilatura.fetch_url(url)
     if not downloaded:
         raise ValueError(f"Could not fetch {url}")
+        
+    # We removed 'include_metadata=True' because the library updated
     raw = trafilatura.extract(
         downloaded,
         output_format="json",
-        include_metadata=True,
         with_metadata=True,
     )
+    
     if not raw:
         raise ValueError(f"Could not extract readable text from {url}")
     data = json.loads(raw)
     published = data.get("date")
     
-    # This safely checks if the date exists and is long enough before using it
+    # Safely checks if the date exists and is long enough before using it
     parsed_date = None
     if published and len(str(published)) >= 10:
         try:
