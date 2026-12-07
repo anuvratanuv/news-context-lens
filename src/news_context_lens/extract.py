@@ -28,9 +28,18 @@ def extract_article(url: str) -> Article:
         raise ValueError(f"Could not extract readable text from {url}")
     data = json.loads(raw)
     published = data.get("date")
+    
+    # This safely checks if the date exists and is long enough before using it
+    parsed_date = None
+    if published and len(str(published)) >= 10:
+        try:
+            parsed_date = datetime.fromisoformat(published)
+        except ValueError:
+            pass
+            
     return Article(
         url=url,
         title=data.get("title") or url,
         text=data.get("text") or "",
-        published_at=datetime.fromisoformat(published) if published else None,
+        published_at=parsed_date,
     )
