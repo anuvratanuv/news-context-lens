@@ -1,0 +1,25 @@
+"""FastAPI app: the entry point."""
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+from .archive import count, init_db
+from .brief import make_brief
+
+app = FastAPI(title="News Context Lens", version="0.1.0")
+
+
+class BriefRequest(BaseModel):
+    url: str
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "archived_articles": count(init_db())}
+
+
+@app.post("/brief")
+def brief(req: BriefRequest):
+    try:
+        return make_brief(req.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
