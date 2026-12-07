@@ -19,7 +19,7 @@ def extract_article(url: str) -> Article:
     if not downloaded:
         raise ValueError(f"Could not fetch {url}")
         
-    # We removed 'include_metadata=True' so it doesn't crash
+    # This is the fixed version. The broken setting is gone.
     raw = trafilatura.extract(
         downloaded,
         output_format="json",
