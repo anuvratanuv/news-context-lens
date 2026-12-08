@@ -19,7 +19,7 @@ def extract_article(url: str) -> Article:
     if not downloaded:
         raise ValueError(f"Could not fetch {url}")
         
-    # This is the fixed version. The broken setting is gone.
+    # The library removed 'include_metadata', so we don't use it.
     raw = trafilatura.extract(
         downloaded,
         output_format="json",
@@ -31,7 +31,6 @@ def extract_article(url: str) -> Article:
     data = json.loads(raw)
     published = data.get("date")
     
-    # Safely checks if the date exists and is long enough before using it
     parsed_date = None
     if published and len(str(published)) >= 10:
         try:
