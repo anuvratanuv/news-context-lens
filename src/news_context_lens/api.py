@@ -26,7 +26,6 @@ def health():
 @app.post("/brief")
 def brief(req: BriefRequest):
     try:
-        # Accept either a URL or raw text
         return make_brief(url=req.url, text=req.text)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
