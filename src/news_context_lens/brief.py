@@ -17,31 +17,39 @@ def make_brief(url: str) -> dict:
             for q in queries:
                 evidence = []
                 try:
-                    # Get top 2 results to keep it fast
-                    results = list(ddgs.text(q, max_results=2))
+                    # Search for text paragraphs instead of just links
+                    results = list(ddgs.text(q, max_results=3))
                     
                     for res in results:
                         res_url = res.get("href")
                         res_title = res.get("title")
+                        res_body = res.get("body") # This contains a summary paragraph!
                         
-                        try:
-                            hist_art = extract_article(res_url)
-                            save(con, hist_art) 
+                        if res_body:
                             evidence.append({
                                 "title": res_title,
                                 "url": res_url,
-                                "excerpt": hist_art.text[:500] + "..."
+                                "excerpt": res_body # This is the context summary!
                             })
-                        except Exception:
-                            continue # Skip if the site blocks us
-                            
+                        else:
+                            # If no summary, try to scrape it
+                            try:
+                                hist_art = extract_article(res_url)
+                                save(con, hist_art) 
+                                evidence.append({
+                                    "title": res_title,
+                                    "url": res_url,
+                                    "excerpt": hist_art.text[:500] + "..."
+                                })
+                            except Exception:
+                                pass
+                                
                 except Exception as exc:
                     evidence.append({"error": f"Search failed for {q}"})
                     
                 sections.append({"query": q, "evidence": evidence})
     except Exception as e:
-        # If the search engine blocks us entirely, don't crash the app
-        sections.append({"error": "Search engine is currently blocking requests. Try again later."})
+        sections.append({"error": "Search engine is currently blocking requests."})
 
     save(con, art)
 
