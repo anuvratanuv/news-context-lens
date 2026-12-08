@@ -8,26 +8,21 @@ from .extract import extract_article, Article
 def make_brief(url: str = None, text: str = None) -> dict:
     con = init_db()
     
-    # 1. Get the article data (either from URL or raw text)
     if url:
         art = extract_article(url)
     elif text:
-        # If it's raw text, create an Article object manually
         art = Article(
             url="pasted_text",
-            title=text[:50] + "..." if len(text) > 50 else text,
+            title="Pasted Text Analysis", # Clean title for UI
             text=text,
             published_at=None
         )
     else:
         raise ValueError("Must provide either a URL or text.")
 
-    # 2. Generate smart search queries using OpenRouter
     queries = extract_queries(art)
-
     sections = []
     
-    # 3. Search the web for context
     try:
         with DDGS() as ddgs:
             for q in queries:
@@ -65,7 +60,6 @@ def make_brief(url: str = None, text: str = None) -> dict:
     except Exception as e:
         sections.append({"error": "Search engine is currently blocking requests."})
 
-    # Save to archive if it was a URL
     if url and art.url != "pasted_text":
         save(con, art)
 
