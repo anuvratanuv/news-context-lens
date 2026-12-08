@@ -1,33 +1,40 @@
-"""Extract background-relevant queries from an article using an LLM."""
+"""Extract background-relevant queries from an article using OpenRouter."""
 import json
-import os
-
 from openai import OpenAI
-
-from .config import LLM_MODEL, MAX_ARTICLE_CHARS
+from .config import MAX_ARTICLE_CHARS
 from .extract import Article
 
+# We are using OpenRouter's API
+OPENROUTER_MODEL = "meta-llama/llama-3.1-8b-instruct" 
+
 PROMPT = (
-    "Extract 3 short search queries that would surface the most relevant "
-    "BACKGROUND context for this news article. Focus on named entities, "
-    "policies, and prior events. Return JSON: {\"queries\": [...]}"
+    "Extract 3 short search queries to find the HISTORICAL BACKGROUND of this article. "
+    "For example, if the article is about a new tax, the query should be 'history of [tax name]'. "
+    "Return JSON: {\"queries\": [...]}"
 )
 
-
 def extract_queries(art: Article) -> list[str]:
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        # Fallback: no LLM available — use the title as the only query.
-        return [art.title]
+    # Your API Key is embedded here
+    api_key = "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"
 
-    client = OpenAI(api_key=api_key)
-    resp = client.chat.completions.create(
-        model=LLM_MODEL,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": PROMPT},
-            {"role": "user", "content": art.text[:MAX_ARTICLE_CHARS]},
-        ],
+    # Connect to OpenRouter
+    client = OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=api_key,
     )
-    content = resp.choices[0].message.content or "{}"
-    return json.loads(content).get("queries", [art.title])
+    
+    try:
+        resp = client.chat.completions.create(
+            model=OPENROUTER_MODEL,
+            response_format={"type": "json_object"},
+            messages=[
+                {"role": "system", "content": PROMPT},
+                {"role": "user", "content": art.text[:MAX_ARTICLE_CHARS]},
+            ],
+        )
+        content = resp.choices[0].message.content or "{}"
+        return json.loads(content).get("queries", [art.title])
+    except Exception as e:
+        # If the LLM fails, just use the title
+        print(f"LLM Error: {e}")
+        return [art.title]
