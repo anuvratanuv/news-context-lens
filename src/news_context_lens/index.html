@@ -7,7 +7,11 @@
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 20px; max-width: 800px; margin: auto; background-color: #f4f7f6; color: #333; }
         .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        input[type="text"] { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 16px; }
+        .tabs { display: flex; margin-bottom: 15px; border-bottom: 1px solid #ccc; }
+        .tab { padding: 10px 20px; cursor: pointer; font-weight: bold; color: #666; }
+        .tab.active { border-bottom: 3px solid #28a745; color: #28a745; }
+        input[type="text"], textarea { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 16px; font-family: inherit; }
+        textarea { height: 150px; resize: vertical; }
         button { background-color: #28a745; color: white; padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; }
         button:hover { background-color: #218838; }
         #loading { display: none; text-align: center; margin-top: 20px; font-weight: bold; color: #007bff; }
@@ -16,14 +20,29 @@
         .result-card a { color: #007bff; text-decoration: none; font-weight: bold; }
         .result-card p { font-size: 14px; line-height: 1.5; color: #555; }
         .query-title { margin-top: 30px; color: #555; border-bottom: 2px solid #ddd; padding-bottom: 5px; }
+        .hidden { display: none; }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>News Context Lens</h1>
-        <p>Paste a news article URL to get the background context and citations.</p>
+        <p>Get the background context and citations for today's news.</p>
         
-        <input type="text" id="urlInput" placeholder="https://example.com/news-article">
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('url')">Paste URL</div>
+            <div class="tab" onclick="switchTab('text')">Paste Headline/Text</div>
+        </div>
+
+        <!-- URL Input -->
+        <div id="url-section">
+            <input type="text" id="urlInput" placeholder="https://example.com/news-article">
+        </div>
+
+        <!-- Text Input -->
+        <div id="text-section" class="hidden">
+            <textarea id="textInput" placeholder="Paste the headline or the first few paragraphs of the newspaper article here..."></textarea>
+        </div>
+
         <button onclick="getContext()">Get Context</button>
         
         <div id="loading">Searching the web for context... Please wait (this takes ~10 seconds)...</div>
@@ -31,12 +50,33 @@
     </div>
 
     <script>
+        let currentMode = 'url';
+
+        function switchTab(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => {
+                if(t.innerText.toLowerCase().includes(mode === 'url' ? 'url' : 'headline')) t.classList.add('active');
+            });
+            
+            document.getElementById('url-section').classList.toggle('hidden', mode !== 'url');
+            document.getElementById('text-section').classList.toggle('hidden', mode !== 'text');
+        }
+
         async function getContext() {
-            const url = document.getElementById('urlInput').value;
             const resultsDiv = document.getElementById('results');
             const loadingDiv = document.getElementById('loading');
             
-            if (!url) { alert("Please paste a URL first."); return; }
+            let payload = {};
+            if (currentMode === 'url') {
+                const url = document.getElementById('urlInput').value;
+                if (!url) { alert("Please paste a URL first."); return; }
+                payload = { url: url };
+            } else {
+                const text = document.getElementById('textInput').value;
+                if (!text) { alert("Please paste some text first."); return; }
+                payload = { text: text };
+            }
             
             resultsDiv.innerHTML = '';
             loadingDiv.style.display = 'block';
@@ -45,18 +85,18 @@
                 const response = await fetch('/brief', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url: url })
+                    body: JSON.stringify(payload)
                 });
                 
                 const data = await response.json();
                 loadingDiv.style.display = 'none';
 
                 if (!response.ok) {
-                    resultsDiv.innerHTML = `<p style="color:red;">Error: ${data.detail || 'Could not fetch article'}</p>`;
+                    resultsDiv.innerHTML = `<p style="color:red;">Error: ${data.detail || 'Could not fetch context'}</p>`;
                     return;
                 }
 
-                let html = `<h2>Article: ${data.article.title}</h2>`;
+                let html = `<h2>Topic: ${data.article.title}</h2>`;
                 
                 data.context.forEach(section => {
                     html += `<h3 class="query-title">Context Topic: ${section.query}</h3>`;
