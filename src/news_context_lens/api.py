@@ -23,3 +23,5 @@ def brief(req: BriefRequest):
         return make_brief(req.url)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Internal error processing the article.")
