@@ -13,7 +13,7 @@ def make_brief(url: str = None, text: str = None) -> dict:
     elif text:
         art = Article(
             url="pasted_text",
-            title="Pasted Text Analysis", # Clean title for UI
+            title=text, # <--- THIS IS THE FIX: It keeps your actual text!
             text=text,
             published_at=None
         )
