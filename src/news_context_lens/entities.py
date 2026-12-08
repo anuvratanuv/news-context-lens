@@ -4,12 +4,12 @@ from openai import OpenAI
 from .config import MAX_ARTICLE_CHARS
 from .extract import Article
 
-# We are using OpenRouter's API
-OPENROUTER_MODEL = "meta-llama/llama-3.1-8b-instruct" 
+# Switched to a smarter, free model on OpenRouter for better search queries
+OPENROUTER_MODEL = "google/gemma-2-9b-it:free" 
 
 PROMPT = (
-    "Extract 3 short search queries to find the HISTORICAL BACKGROUND of this article. "
-    "For example, if the article is about a new tax, the query should be 'history of [tax name]'. "
+    "Extract 3 short search queries to find the HISTORICAL BACKGROUND of this text. "
+    "For example, if the text is about a new tax, the query should be 'history of [tax name]'. "
     "Return JSON: {\"queries\": [...]}"
 )
 
@@ -35,6 +35,6 @@ def extract_queries(art: Article) -> list[str]:
         content = resp.choices[0].message.content or "{}"
         return json.loads(content).get("queries", [art.title])
     except Exception as e:
-        # If the LLM fails, just use the title
+        # If the LLM fails, just use the text as the query
         print(f"LLM Error: {e}")
         return [art.title]
